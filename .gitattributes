@@ -1,0 +1,16 @@
+# 换行符统一为 LF，避免 Windows / macOS / Linux 互相污染 diff
+* text=auto eol=lf
+
+# 图像与媒体：二进制，不做行级 diff 与自动合并
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.mp4  binary
+*.mov  binary
+*.pptx binary
+*.pdf  binary
+*.blend binary
+*.glb  binary
+*.gltf binary

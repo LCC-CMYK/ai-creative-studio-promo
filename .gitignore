@@ -1,0 +1,20 @@
+# 依赖：npm install 可还原
+node_modules/
+
+# 生成物：python timeline.py / mascot/solver.py / node ui/render.js 可重新生成
+build/
+_review/
+
+# Python
+__pycache__/
+*.pyc
+
+# 系统与编辑器
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# 本地 Claude 配置（可能含个人设置）
+.claude/settings.local.json

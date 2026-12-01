@@ -1,0 +1,25 @@
+{
+  "name": "ai-creative-studio-promo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 创意作品集 3D 宣传片制作工程：时间轴、体素吉祥物动作、软件界面逐帧渲染",
+  "scripts": {
+    "timeline": "python timeline.py",
+    "mascot": "python mascot/solver.py",
+    "render:sheet": "node ui/render.js sheet",
+    "render:pages": "node ui/render.js pages",
+    "render:frames": "node ui/render.js frames"
+  },
+  "keywords": [
+    "three.js",
+    "puppeteer",
+    "motion-design",
+    "portfolio"
+  ],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "puppeteer-core": "^25.19.0"
+  }
+}
