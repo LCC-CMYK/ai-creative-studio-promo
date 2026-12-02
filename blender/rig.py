@@ -47,8 +47,9 @@ def empty(name, parent=None, loc=(0, 0, 0)):
 
 
 def box(name, size, loc, material, parent):
-    o = bpy.data.objects.new(name, unit_cube().copy())
-    bpy.context.scene.collection.objects.link(o)
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    o = bpy.context.object
+    o.name = name
     o.scale, o.location, o.parent = size, loc, parent
     o.data.materials.clear()
     o.data.materials.append(material)

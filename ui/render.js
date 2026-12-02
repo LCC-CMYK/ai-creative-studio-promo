@@ -9,7 +9,7 @@ const FPS = TL.meta.fps;
 const EXE = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(fs.existsSync);
 
 (async () => {
-  const browser = await puppeteer.launch({executablePath: EXE, headless: true, args: ["--force-device-scale-factor=1"]});
+  const browser = await puppeteer.launch({executablePath: EXE, headless: true, protocolTimeout: 30000, args: ["--force-device-scale-factor=1"]});
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(tl => { window.TL = tl; }, TL);
   await page.goto("file:///" + path.join(__dirname, "ui.html").replace(/\\/g, "/"));
@@ -43,6 +43,32 @@ const EXE = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:
     for (const app of ["claude", "chatgpt", "photoshop", "jimeng", "jianying", "wps", "monitor"]){
       const dir = path.join(ROOT, "build/frames/ui", app); fs.mkdirSync(dir, {recursive: true});
       for (const f of fs_){ const out = path.join(dir, String(f).padStart(5, "0") + ".png"); if (!fs.existsSync(out)) await shot(app, f / FPS, out); }
+    }
+  } else if (mode === "for3d"){
+    // node ui/render.js for3d [--list]   只出 3D 镜头里在场的界面帧，已有的跳过，可续渲
+    const jobs = [];
+    for (const sh of TL.shots.filter(x => x.render === "3d"))
+      for (let f = sh.f0; f < sh.f1; f++){
+        const t = f / FPS;
+        for (const r of TL.ui) if (t >= r.start - 1e-9 && t < r.end - 1e-9){
+          const out = path.join(ROOT, "build/frames/ui", r.app, String(f).padStart(5, "0") + ".png");
+          if (!fs.existsSync(out) || fs.statSync(out).size === 0) jobs.push([r.app, f, out]);
+        }
+      }
+    console.log("待渲染界面帧", jobs.length);
+    if (!process.argv.includes("--list")){
+      let n = 0;
+      for (const [app, f, out] of jobs){
+        fs.mkdirSync(path.dirname(out), {recursive: true});
+        let ok = false;
+        for (let k = 0; k < 4 && !ok; k++){
+          try { await shot(app, f / FPS, out); ok = true; }
+          catch (e){ console.log("重试", app, f, k + 1, String(e.message).slice(0, 80)); await new Promise(r => setTimeout(r, 500)); }
+        }
+        if (!ok){ console.log("浏览器卡住，退出等待重启", app, f); await browser.close().catch(() => {}); process.exit(2); }
+        if (++n % 200 === 0) console.log(n + "/" + jobs.length, app, f);
+      }
+      console.log("完成", n);
     }
   } else if (mode === "frames"){
     const app = process.argv[3], dir = path.join(ROOT, "build/frames/ui", app); fs.mkdirSync(dir, {recursive: true});

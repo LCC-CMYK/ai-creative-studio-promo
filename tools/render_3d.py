@@ -46,8 +46,11 @@ def main():
                "--frames", *map(str, chunk), "--scale", str(a.scale), "--samples", str(a.samples),
                "--engine", a.engine, "--out", str(out)]
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        print(f"[{i + len(chunk)}/{len(todo)}] {chunk[0]}–{chunk[-1]}", "ok" if r.returncode == 0 else "失败")
-        if r.returncode:
+        rendered = [(out / f"{f:05d}.png").exists() for f in chunk]
+        n_ok = sum(rendered)
+        status = "ok" if r.returncode == 0 or n_ok > 0 else "失败"
+        print(f"[{i + len(chunk)}/{len(todo)}] {chunk[0]}–{chunk[-1]} {status} ({n_ok}/{len(chunk)})")
+        if r.returncode and n_ok == 0:
             print(r.stdout[-1500:], r.stderr[-800:])
             return 1
     return 0

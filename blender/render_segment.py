@@ -41,8 +41,15 @@ else:
     sc.render.engine = "BLENDER_EEVEE"
     try:
         sc.eevee.taa_render_samples = a.samples
+        sc.eevee.use_gtao = False
+        sc.eevee.use_bloom = False
+        sc.eevee.use_ssr = False
+        sc.eevee.use_shadows = False
     except AttributeError:
-        pass
+        try:
+            sc.eevee.shadow_cube_size = "512"
+        except Exception:
+            pass
 sc.world = bpy.data.worlds.new("w")
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 cam.data.sensor_width = 36

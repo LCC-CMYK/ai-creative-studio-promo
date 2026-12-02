@@ -137,18 +137,16 @@ class World:
             o.hide_render = t < 37.969
         self.desk.hide_render = which != "desk"
         self.studio.hide_render = which != "studio"
+        # 避免 Eevee probe bake crash：不用节点世界，直接设颜色
         w = bpy.context.scene.world
-        w.use_nodes = True
-        bg = w.node_tree.nodes["Background"]
+        w.use_nodes = False
         if which == "desk":
-            bg.inputs["Color"].default_value = lin("#101010")
-            bg.inputs["Strength"].default_value = 1.0
+            w.color = (0.004, 0.004, 0.004)
             on = T_DESK_BACK <= t < 155.156
             self.scr_light.data.energy = 2600 if 1.875 <= t < 155.156 else 0
             self.lamp_light.hide_render = not on
         else:
-            bg.inputs["Color"].default_value = COL["white"]
-            bg.inputs["Strength"].default_value = 0.85
+            w.color = (0.9, 0.9, 0.9)
 
     def set_image(self, key, path):
         obj, tex = self.screens[key]
