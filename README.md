@@ -15,7 +15,7 @@ AI 创意作品集 3D 宣传片的制作工程，片长 2:35。主角是橙色�
 | 界面逐帧渲染（Puppeteer） | `ui/render.js` | `build/frames/ui/` |
 | 原 PPT 素材清单 | `tools/pptx_inventory.py` | `assets/ppt/` |
 
-还没做的：Blender 场景、分段渲染、音效、FFmpeg 合成。
+还没做的：Blender 场景、分段渲染、音效、FFmpeg 合成。界面部分（含原 PPT 真图的概念样例页、Photoshop 简化 MV 页）已完成。
 
 ## 环境
 

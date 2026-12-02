@@ -27,6 +27,24 @@ const avatar = (x,y,s=34) => `<div class="abs" style="left:${x}px;top:${y}px;wid
 const lines = (x,y,w,n,col,gap=16,h=8) => Array.from({length:n},(_,i)=>`<div class="abs" style="left:${x}px;top:${y+i*gap}px;width:${w*(i===n-1?.6:1)}px;height:${h}px;border-radius:4px;background:${col}"></div>`).join("");
 const dimOf = s => /dim/.test(s.state) ? `<div class="dim"></div>` : "";
 
+const IMG = f => `../assets/ppt/${f}`;
+const imgBox = (im, W=1920, H=1080, fit="cover") => `<div class="abs" style="left:${im.box[0]*W}px;top:${im.box[1]*H}px;width:${im.box[2]*W}px;height:${im.box[3]*H}px;background:url('${IMG(im.file)}') center/${fit} no-repeat"></div>`;
+/* 原稿 p04 的 MV 页（1920×1080 坐标，简化）。o: img/thumb/text/info 是否显示 */
+function mvSlide(o = {}){
+  const t = (x,y,css,txt) => `<div class="abs" style="left:${x}px;top:${y}px;${css}">${txt}</div>`;
+  const W = "color:#fff;";
+  const info = [["类型","音乐 MV"],["时长","0:55"],["镜头数量","3"],["工具","即梦 · Muse · GPT · 剪映"]];
+  return `<div class="abs" style="left:0;top:0;width:1920px;height:1080px;background:${C.blue}">
+    ${t(96,96,W+"font:900 64px/1 Arial;letter-spacing:.08em;writing-mode:vertical-rl","MUSIC — VIDEO")}
+    ${t(1740,60,W+"font:900 120px/1 Arial","01")}
+    ${o.img === false ? "" : `<div class="abs" style="left:466px;top:47px;width:1231px;height:626px;background:url('${IMG("p04_144d4d84.jpg")}') center/cover"></div>`}
+    ${o.thumb === false ? "" : `<div class="abs" style="left:466px;top:700px;width:338px;height:170px;background:url('${IMG("p04_dbe83807.jpg")}') center/cover"></div>`}
+    ${o.text === false ? "" : t(840,696,W+"font:900 64px/1 'Microsoft YaHei'","音乐 MV")+t(840,780,W+"font:500 26px/1.5 'Microsoft YaHei';width:850px;opacity:.9","以「纸船与港口」为意象的音乐「寂寞烟火」视觉短片。")}
+    ${o.info === false ? "" : info.map((r,i)=>t(466+i*300,925,W+"font:500 24px 'Microsoft YaHei'",`<div style="opacity:.7;font-size:20px">${r[0]}</div>${esc(r[1])}`)).join("")}
+    ${t(96,1010,W+"font:600 22px Arial;letter-spacing:.14em","04 · MUSIC VIDEO · AI CREATIVE — 黎富城")}
+  </div>`;
+}
+
 /* ───────── Claude ───────── */
 function chatBubbleUser(txt, x, y, w){ return `<div class="abs" style="left:${x}px;top:${y}px;max-width:${w}px;right:${1280-x-w}px;text-align:right"><span style="display:inline-block;background:#E9E6DC;border-radius:18px;padding:12px 18px;font-size:19px;line-height:1.5;text-align:left">${esc(txt)}</span></div>`; }
 function claude(s, t){
@@ -101,44 +119,36 @@ function chatgpt(s, t){
 }
 
 /* ───────── Photoshop ───────── */
-const PSW = 720, PSH = 405, PSX = 140, PSY = 230;   // 文档在窗口中的位置
+const PSS = 0.375, PSW = 720, PSH = 405, PSX = 140, PSY = 230;   // 文档 = 原 PPT 页缩到 37.5%
 function photoshop(s, t){
   const lt = t - s.start, k = clamp(lt / (s.end - s.start));
-  const menus = ["文件","编辑","图像","图层","文字","选择","滤镜","视图"].map((m,i)=>`<span style="margin-right:22px">${m}</span>`).join("");
-  let rx = PSX + 40, ry = PSY + 40;               // 蓝色块最终位置（对齐 12 栏网格第 1 栏）
-  const rw = 200, rh = PSH - 80;
-  let rect = "", guides = "", flash = "";
-  if (s.state === "panel_idle" || s.state === "active"){ rect = ""; }
-  else if (s.state === "drag_layer"){
+  const menus = ["文件","编辑","图像","图层","文字","选择","滤镜","视图"].map(m=>`<span style="margin-right:22px">${m}</span>`).join("");
+  const fx = PSX + 466*PSS, fy = PSY + 47*PSS, fw = 1231*PSS, fh = 626*PSS;   // 主图最终位置
+  const placed = !["panel_idle","active","drag_layer"].includes(s.state);
+  let drag = "", guides = "", flash = "";
+  if (s.state === "drag_layer"){
     const sx = 952, sy = 298, e = eio(k);
-    const x = sx + (rx + 8 - sx) * e, y = sy + (ry - 14 - sy) * e;
-    const w = 56 + (rw - 56) * e, h = 38 + (rh - 38) * e;
-    rect = `<div class="abs" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${C.blue};box-shadow:0 10px 30px rgba(0,0,0,.4)"></div>`;
-    if (k > .55) guides = `<div class="abs" style="left:${rx}px;top:${PSY-20}px;width:1px;height:${PSH+40}px;background:#00E0FF;opacity:${(k-.55)*2.2}"></div>`;
-  } else { rect = `<div class="abs" style="left:${rx}px;top:${ry}px;width:${rw}px;height:${rh}px;background:${C.blue}"></div>`;
-    if (s.state === "snapped"){ const a = 1 - k;
-      guides = `<div class="abs" style="left:${rx}px;top:${PSY-20}px;width:1px;height:${PSH+40}px;background:#00E0FF;opacity:${a}"></div><div class="abs" style="left:${PSX-20}px;top:${ry}px;width:${PSW+40}px;height:1px;background:#00E0FF;opacity:${a}"></div>`;
-      rect = rect.replace("<div ", `<div `) + `<div class="abs" style="left:${rx-6}px;top:${ry-6}px;width:${rw+12}px;height:${rh+12}px;border:2px solid #00E0FF;opacity:${a}"></div>`; }
-    if (s.state === "export" || s.state === "panel_dim") flash = s.state === "export" ? `<div class="abs" style="left:${PSX}px;top:${PSY}px;width:${PSW}px;height:${PSH}px;background:#fff;opacity:${Math.max(0,1-k*3)*.85}"></div>` : "";
+    const x = sx + (fx - sx) * e, y = sy + (fy - sy) * e, w = 56 + (fw - 56) * e, h = 38 + (fh - 38) * e;
+    drag = `<div class="abs" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:url('${IMG("p04_144d4d84.jpg")}') center/cover;box-shadow:0 10px 30px rgba(0,0,0,.4)"></div>`;
+    if (k > .55) guides = `<div class="abs" style="left:${fx}px;top:${PSY-20}px;width:1px;height:${PSH+40}px;background:#00E0FF;opacity:${(k-.55)*2.2}"></div>`;
   }
-  const doc = `<div class="abs" style="left:${PSX}px;top:${PSY}px;width:${PSW}px;height:${PSH}px;background:#fff;box-shadow:0 8px 40px rgba(0,0,0,.5);overflow:hidden">
-      <div class="abs" style="left:270px;top:44px;font:900 70px/0.95 Arial;color:#0A0A0A;letter-spacing:-2px">AI<br>CREATIVE</div>
-      <div class="abs" style="left:270px;bottom:30px;font:600 16px Arial;color:#8A8A8A;letter-spacing:.2em">PORTFOLIO — 2026</div></div>`;
+  if (s.state === "snapped"){ const a = 1 - k;
+    guides = `<div class="abs" style="left:${fx}px;top:${PSY-20}px;width:1px;height:${PSH+40}px;background:#00E0FF;opacity:${a}"></div><div class="abs" style="left:${PSX-20}px;top:${fy}px;width:${PSW+40}px;height:1px;background:#00E0FF;opacity:${a}"></div><div class="abs" style="left:${fx-4}px;top:${fy-4}px;width:${fw+8}px;height:${fh+8}px;border:2px solid #00E0FF;opacity:${a}"></div>`; }
+  if (s.state === "export") flash = `<div class="abs" style="left:${PSX}px;top:${PSY}px;width:${PSW}px;height:${PSH}px;background:#fff;opacity:${Math.max(0,1-k*3)*.85}"></div>`;
+  const imgDone = placed;
+  const doc = `<div class="abs" style="left:${PSX}px;top:${PSY}px;width:${PSW}px;height:${PSH}px;box-shadow:0 8px 40px rgba(0,0,0,.5);overflow:hidden"><div class="abs" style="left:0;top:0;width:1920px;height:1080px;transform:scale(${PSS});transform-origin:0 0">${mvSlide({img:imgDone,thumb:placed,info:placed,text:placed})}</div></div>`;
   const exportDown = s.state === "export" && k < .5;
   const exportBtn = `<div class="abs" style="right:28px;top:48px;width:96px;height:34px;background:${C.blue};color:#fff;border-radius:6px;font:600 16px 'Microsoft YaHei';text-align:center;line-height:34px;transform:scale(${exportDown?.92:1});box-shadow:${s.state==="export"?"0 0 0 4px rgba(26,60,255,.4)":"none"}">导出</div>`;
+  const layers = [["音乐 MV 文字",placed],["缩略图",placed],["主图 · 纸船",placed],["01",true],["MUSIC — VIDEO",true],["背景",true]];
+  const rows = layers.map((l,i)=>`<div class="abs" style="left:14px;top:${52+i*50}px;right:14px;height:42px;background:${i===2?"#4A4A4A":"#383838"};opacity:${l[1]?1:.25}"><div class="abs" style="left:8px;top:7px;width:44px;height:28px;background:${i>=3?C.blue:"#777"}"></div><div class="abs" style="left:64px;top:10px;font-size:14px;color:#ddd">${l[0]}</div></div>`).join("");
   return `<div class="win" style="background:#1E1E1E;color:#C8C8C8">
     <div class="abs" style="left:0;top:0;right:0;height:36px;background:#2A2A2A;padding:9px 20px;font-size:15px">${menus}</div>
     <div class="abs" style="left:0;top:36px;right:0;height:50px;background:#323232;border-bottom:1px solid #111"></div>
     ${exportBtn}
     <div class="abs" style="left:0;top:86px;width:64px;bottom:0;background:#2A2A2A">${Array.from({length:9},(_,i)=>`<div class="abs" style="left:18px;top:${20+i*52}px;width:28px;height:28px;border-radius:5px;background:${i===0?"#4A4A4A":"#3A3A3A"}"></div>`).join("")}</div>
     <div class="abs" style="left:64px;top:86px;width:870px;bottom:0;background:#282828"></div>
-    <div class="abs" style="left:934px;top:86px;right:0;bottom:0;background:#2E2E2E;border-left:1px solid #111">
-      <div class="abs" style="left:18px;top:16px;font:600 15px 'Microsoft YaHei';color:#fff">图层</div>
-      <div class="abs" style="left:14px;top:60px;right:14px;height:64px;background:#3A3A3A"></div>
-      <div class="abs" style="left:14px;top:132px;right:14px;height:64px;background:#383838"></div>
-      <div class="abs" style="left:14px;top:204px;right:14px;height:64px;background:#4A4A4A"></div>
-      <div class="abs" style="left:120px;top:222px;font-size:15px">矩形 1</div><div class="abs" style="left:120px;top:150px;font-size:15px;color:#999">AI CREATIVE</div><div class="abs" style="left:120px;top:78px;font-size:15px;color:#999">背景</div></div>
-    ${doc}${rect}${guides}${flash}
+    <div class="abs" style="left:934px;top:86px;right:0;bottom:0;background:#2E2E2E;border-left:1px solid #111"><div class="abs" style="left:18px;top:16px;font:600 15px 'Microsoft YaHei';color:#fff">图层</div>${rows}</div>
+    ${doc}${drag}${guides}${flash}
     ${dimOf(s)}</div>`;
 }
 
@@ -154,13 +164,13 @@ function jimeng(s, t){
   }
   if (s.state === "typing"){ prompt = esc(typed("D5", t)) + (caretOn(t) ? '<span class="caret"></span>' : ""); btn = C.blue; }
   if (["generating","unfold","fold","panel_dim"].includes(s.state)){ prompt = esc(D.D5.text); btn = C.blue; }
-  const ph = (w,h,x,y,label) => `<div class="ph" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:#25252B;border-color:#555;color:#8A8A8A;overflow:hidden">${label}<div class="badge" style="left:14px;top:14px;font-size:12px">CONCEPT</div></div>`;
+  const ph = (w,h,x,y,label) => `<div class="abs" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:#25252B url('${IMG("p26_6d7719f7.png")}') center/cover;overflow:hidden">${label}<div class="badge" style="left:14px;top:14px;font-size:12px">CONCEPT</div></div>`;
   if (s.state === "generating"){
     const p = Math.round(k*100), a = k*360;
     canvas = `<div class="abs ring" style="left:540px;top:250px;width:160px;height:160px;background:conic-gradient(${C.blue} ${a}deg,#2B2B33 0)"></div><div class="abs ring" style="left:560px;top:270px;width:120px;height:120px;background:#0F0F12"></div><div class="abs" style="left:540px;width:160px;top:318px;text-align:center;font:700 30px Arial;color:#fff">${p}%</div>`;
   } else if (s.state === "unfold" || s.state === "panel_dim"){
     const e = s.state === "unfold" ? eo(k) : 1;
-    canvas = ph(720*e, 405*e, 640 - 360*e + 0, 260 - 202*e + 40, e > .5 ? "待生成" : "");
+    canvas = ph(720*e, 405*e, 640 - 360*e + 0, 260 - 202*e + 40, "");
   } else if (s.state === "fold"){
     const e = 1 - eio(k);
     canvas = ph(720*e + 140*(1-e), 405*e + 80*(1-e), 640 - 360*e - 70*(1-e) + 360*(1-e)*0, 300 - 160*e + 20*(1-e), "") ;
@@ -258,11 +268,23 @@ function page(p, t){
       break; }
     case "film": h = filmFrame(p); break;
     case "part": h = `<div class="abs" style="left:0;top:0;right:0;bottom:0;background:${C.blue}"></div><div class="abs" style="left:96px;bottom:200px;font:900 150px/1 Arial;color:#fff">${esc(p.title)}</div><div class="abs" style="left:96px;bottom:110px;font:500 40px 'Microsoft YaHei';color:#fff">${esc(p.sub)}</div>`; break;
-    case "concept_section": h = `<div class="abs" style="left:96px;top:96px;font:700 24px Arial;letter-spacing:.12em;color:${C.blue}">CONCEPT · 概念样例</div><div class="abs" style="left:96px;bottom:96px;font:900 130px/1 'Microsoft YaHei'">${esc(p.title)}</div>`; break;
+    case "mv_info": h = `<div class="abs" style="left:0;top:0;width:1920px;height:1080px">${mvSlide()}</div>`; break;
+    case "concept_section": h = `<div class="abs" style="left:96px;top:96px;font:700 24px Arial;letter-spacing:.12em;color:${C.blue}">CONCEPT · 概念样例 · ${esc(p.code)}</div>
+      <div class="abs" style="left:96px;top:300px;font:900 220px/0.9 Arial;letter-spacing:-4px">${p.en.map(esc).join("<br>")}</div>
+      <div class="abs" style="left:96px;bottom:150px;font:900 90px/1 'Microsoft YaHei'">${esc(p.title)}</div>
+      <div class="abs" style="left:96px;bottom:80px;font:500 34px 'Microsoft YaHei';color:#8A8A8A">${esc(p.line)}</div>`; break;
     case "concept_sample": {
-      const mock = p.mockup === "tilted" ? "transform:rotate(-6deg) skewX(-4deg);" : "";
-      h = `<div class="ph" style="left:288px;top:100px;width:1344px;height:756px;${mock}font-size:56px">待生成</div><div class="abs" style="left:96px;bottom:70px;font:600 30px 'Microsoft YaHei';color:#8A8A8A">${esc(p.title)}</div>`;
+      const n = p.images.length;
+      const steps = p.steps.map((st_,i)=>{ const x = n === 3 ? p.images[i].box[0]*1920 : 96 + i*600;
+        return `<div class="abs" style="left:${x}px;top:${n===3?p.images[i].box[1]*1080-130:170}px;width:${n===3?p.images[i].box[2]*1920-8:520}px;border-top:2px solid ${C.black};padding-top:10px"><span style="font:900 30px Arial;color:${C.blue}">${st_[0]}</span> <span style="font:700 22px Arial;letter-spacing:.1em">${esc(st_[1])}</span><div style="font:500 22px 'Microsoft YaHei';color:#8A8A8A">${esc(st_[2])}</div></div>`; }).join("");
+      h = `<div class="abs" style="left:96px;top:70px;font:900 44px 'Microsoft YaHei'">${esc(p.title)}</div>${steps}${p.images.map(im=>imgBox(im,1920,1080,"contain")).join("")}`;
       break; }
+    case "deck_concept":
+      h = `<div class="abs" style="left:96px;top:96px;font:700 24px Arial;letter-spacing:.12em;color:${C.blue}">${esc(p.code)} · CONCEPT</div>
+        <div class="abs" style="left:96px;top:300px;width:600px;font:900 84px/1.1 'Microsoft YaHei'">${esc(p.title)}</div>
+        <div class="abs" style="left:96px;top:520px;width:600px;font:500 28px/1.6 'Microsoft YaHei';color:#8A8A8A">${esc(p.line)}</div>${p.images.map(im=>imgBox(im,1920,1080,"contain")).join("")}`; break;
+    case "deck_system":
+      h = p.images.map(im=>imgBox(im,1920,1080,"cover")).join("") + `<div class="abs" style="left:96px;top:96px;font:900 56px Arial">DESIGN SYSTEM</div>` + p.swatches.map((c,i)=>`<div class="abs" style="left:96px;top:${230+i*110}px;width:96px;height:96px;background:${c};outline:1px solid #8A8A8A"></div><div class="abs" style="left:216px;top:${262+i*110}px;font:600 26px Arial">${c}</div>`).join(""); break;
     case "end": {
       const r = id => { const d = D[id]; return clamp((t - d.t)/BEAT); };
       h = `<div class="abs" style="left:96px;top:300px;font:900 150px/1 'Microsoft YaHei';clip-path:inset(0 ${(1-eio(r("D11")*1.2))*100}% 0 0)">${esc(p.name)}</div>
@@ -281,7 +303,7 @@ function wps(s, t){
       <div class="abs" style="left:100px;top:110px;width:1080px;height:608px;overflow:hidden;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.15)"><div class="abs" style="left:0;top:0;width:1920px;height:1080px;transform:scale(.5625);transform-origin:0 0"><div class="abs" style="left:96px;top:380px;font:900 96px/1.05 Arial">AI CREATIVE<br>PORTFOLIO — 2026</div></div></div></div></div>`;
   }
   if (s.state === "slideshow"){ const p = TL.pages.find(q => q.start - 1e-9 <= t && t < q.end - 1e-9); return p ? page(p, t) : `<div class="win" style="background:#fff"></div>`; }
-  if (s.state === "end_page") return page(TL.pages.find(q => q.page === "p35"), t);
+  if (s.state === "end_page") return page(TL.pages.find(q => q.page === "p29"), t);
   return "";
 }
 function monitor(s, t){ return `<div class="win" style="background:#000"></div>`; }

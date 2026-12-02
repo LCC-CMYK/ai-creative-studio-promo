@@ -16,6 +16,7 @@ const EXE = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:
   const shot = async (app, t, out) => {
     const m = await page.evaluate((a, tt) => window.renderAt(a, tt), app, t);
     if (!m.state) return false;
+    await page.evaluate(() => Promise.all([...document.querySelectorAll('[style*="url("]')].map(e => new Promise(res => { const u = (e.getAttribute('style').match(/url\('([^']+)'\)/) || [])[1]; if (!u) return res(); const i = new Image(); i.onload = i.onerror = res; i.src = u; }))));
     await page.setViewport({width: m.w, height: m.h, deviceScaleFactor: 1});
     await page.screenshot({path: out, omitBackground: true, clip: {x: 0, y: 0, width: m.w, height: m.h}});
     return true;
@@ -32,7 +33,7 @@ const EXE = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:
     const dir = path.join(ROOT, "build/frames/ui/_test/pages"); fs.mkdirSync(dir, {recursive: true});
     const seen = new Set();
     for (const p of TL.pages){
-      const key = p.kind + (p.mockup || "") + (p.phone_mockup ? "ph" : "") + (p.floor || "");
+      const key = p.kind + (p.mockup || "") + (p.phone_mockup ? "ph" : "") + (p.floor || "") + (p.code || "");
       if (seen.has(key)) continue; seen.add(key);
       await shot("wps", p.start + (p.kind === "cover" ? 0.6 : 0.5), path.join(dir, `${p.page}_${p.kind}.png`));
     }
