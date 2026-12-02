@@ -14,8 +14,10 @@ AI 创意作品集 3D 宣传片的制作工程，片长 2:35。主角是橙色�
 | 软件界面重绘（纯函数 `renderAt(app, t)`） | `ui/ui.html`、`ui/ui.js` | — |
 | 界面逐帧渲染（Puppeteer） | `ui/render.js` | `build/frames/ui/` |
 | 原 PPT 素材清单 | `tools/pptx_inventory.py` | `assets/ppt/` |
+| 3D 场景与小方（Blender，逐帧读 `mascot.json`） | `blender/cfg.py`、`rig.py`、`sets.py`、`render_segment.py` | `build/frames/3d/` |
+| 3D 分段渲染（每 25 帧一个进程，可续渲） | `tools/render_3d.py` | `build/frames/3d/` |
 
-还没做的：Blender 场景、分段渲染、音效、FFmpeg 合成。界面部分（含原 PPT 真图的概念样例页、Photoshop 简化 MV 页）已完成。
+还没做的：全量渲染（先要出界面逐帧图）、PPT 页面段的小方、音效、FFmpeg 合成。
 
 ## 环境
 
@@ -33,6 +35,8 @@ python mascot/solver.py
 node ui/render.js sheet
 node ui/render.js pages
 node ui/render.js frames photoshop
+python tools/render_3d.py --list
+python tools/render_3d.py --scale 50 --samples 16
 ```
 
 `build/` 和 `_review/` 是生成物，不进仓库。

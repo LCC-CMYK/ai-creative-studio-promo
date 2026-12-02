@@ -37,6 +37,13 @@ const EXE = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:
       if (seen.has(key)) continue; seen.add(key);
       await shot("wps", p.start + (p.kind === "cover" ? 0.6 : 0.5), path.join(dir, `${p.page}_${p.kind}.png`));
     }
+  } else if (mode === "at"){
+    // node ui/render.js at <f1> <f2> ...   给 Blender 用：这些帧上所有在场的界面
+    const fs_ = process.argv.slice(3).map(Number);
+    for (const app of ["claude", "chatgpt", "photoshop", "jimeng", "jianying", "wps", "monitor"]){
+      const dir = path.join(ROOT, "build/frames/ui", app); fs.mkdirSync(dir, {recursive: true});
+      for (const f of fs_){ const out = path.join(dir, String(f).padStart(5, "0") + ".png"); if (!fs.existsSync(out)) await shot(app, f / FPS, out); }
+    }
   } else if (mode === "frames"){
     const app = process.argv[3], dir = path.join(ROOT, "build/frames/ui", app); fs.mkdirSync(dir, {recursive: true});
     const recs = TL.ui.filter(r => r.app === app);
