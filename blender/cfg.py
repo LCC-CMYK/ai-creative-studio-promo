@@ -124,7 +124,7 @@ PAGE = {
     "start_line": _pp(240,  880),   # 赛车起跑线
     "zone:col1-2":  _pp(_COL1_X,  820),
     "zone:col11-12":_pp(_COL12_X, 820),
-    "zone:below": _pp(960, 980),
+    "zone:below": _pp(960, 1072),
 }
 CONCEPT = {
     "concept:entry": _pp(1600, 820),
@@ -138,7 +138,11 @@ CONCEPT = {
 }
 
 # page/concept 空间的镜头：摄像机正对 WPS 展板，从正面看
-PAGE_CAM = [(WIN_X["wps"], SY - 10, BOARD_Z0 + 5.0), (WIN_X["wps"], SY, BOARD_Z0 + 5.0), 35]
+# 水平视场 = 36/35：距离 d 时画面宽 d*36/35。页面宽 1920/109，所以 d = 页宽*35/36，页面刚好铺满画面
+_PAGE_W = _PW[0] * _PW[2]
+_PAGE_D = _PAGE_W * 35 / 36
+_PAGE_ZC = BOARD_Z0 + 540 * _PW[2]
+PAGE_CAM = [(WIN_X["wps"], SY - _PAGE_D, _PAGE_ZC), (WIN_X["wps"], SY, _PAGE_ZC), 35]
 
 
 def anchor_pos(space, name, seg_i):

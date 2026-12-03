@@ -45,7 +45,11 @@ def main():
         cmd = [BLENDER, "-b", "-P", str(ROOT / "blender/render_segment.py"), "--",
                "--frames", *map(str, chunk), "--scale", str(a.scale), "--samples", str(a.samples),
                "--engine", a.engine, "--out", str(out)]
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=420)
+        except subprocess.TimeoutExpired:
+            print(f"{chunk[0]}–{chunk[-1]} 超时，已杀掉 Blender，下一轮重试")
+            continue
         rendered = [(out / f"{f:05d}.png").exists() for f in chunk]
         n_ok = sum(rendered)
         status = "ok" if r.returncode == 0 or n_ok > 0 else "失败"
