@@ -44,6 +44,8 @@ def frame_seq(directory, f0, f1, fps=FPS):
         if not p.exists():
             p = Path(directory) / f"{f0:05d}.png"   # fallback: first frame
         lines.append(f"file '{p.as_posix()}'\nduration {1/fps:.6f}")
+    # concat demuxer drops the duration of the final entry, so repeat it
+    lines.append(f"file '{p.as_posix()}'")
     lst.write_text("\n".join(lines), encoding="utf-8")
     return ["-f", "concat", "-safe", "0", "-i", str(lst)]
 
@@ -70,10 +72,8 @@ def build_segment(shot, tl_clips, out_path):
     if out_path.exists() and out_path.stat().st_size > 0:
         return "skip"
 
-    if render == "3d":
-        seq_dir = BUILD / "frames" / "3d"
-    else:
-        seq_dir = BUILD / "frames" / "ui" / "wps"
+    # 3d 与 mix 都取 Blender 帧（mix 镜头已把 WPS 页面贴在展板上并带小方）
+    seq_dir = BUILD / "frames" / "3d"
 
     # 检查该段是否有原片叠加
     seg_clips = [c for c in tl_clips if c["f_at"] < f1 and c["f_end"] > f0]
@@ -167,19 +167,21 @@ def main():
             print(f"  {s['id']} f{s['f0']}-{s['f1']} {s['render']}")
         return 0
 
-    for s in shots:
-        out = out_dir / f"{s['id'].replace('-','_')}.mp4"
-        seg_files.append(str(out))
-        status = build_segment(s, clips, out)
-        print(f"  {s['id']} f{s['f0']}-{s['f1']} {status}")
-
-    # 拼接
-    concat_list = BUILD / "_bl" / "concat.txt"
-    concat_list.write_text("\n".join(f"file '{f}'" for f in seg_files), encoding="utf-8")
+    # 整段一次编码，避免 concat demuxer 每段多一帧
+    n = shots[-1]["f1"]
+    lst = BUILD / "_bl" / "all_frames.txt"
+    seq = BUILD / "frames" / "3d"
+    lines = []
+    for f in range(n):
+        lines.append(f"file '{(seq / f'{f:05d}.png').as_posix()}'\nduration {1/FPS:.6f}")
+    lines.append(f"file '{(seq / f'{n-1:05d}.png').as_posix()}'")
+    lst.write_text("\n".join(lines), encoding="utf-8")
     final = BUILD / "final_noaudio.mp4"
     cmd = ["ffmpeg", "-loglevel", "error", "-y",
-           "-f", "concat", "-safe", "0", "-i", str(concat_list),
-           "-c", "copy", str(final)]
+           "-f", "concat", "-safe", "0", "-i", str(lst),
+           "-vf", f"scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=black",
+           "-r", str(FPS), "-frames:v", str(n), "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-x264-params", "rc-lookahead=10:ref=2",
+           "-pix_fmt", "yuv420p", str(final)]
     run(cmd)
     print(f"合成完成: {final}  ({final.stat().st_size/1e6:.1f} MB)")
     return 0

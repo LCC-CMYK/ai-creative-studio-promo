@@ -135,8 +135,8 @@ class World:
         """切换书桌 / 工作室，调整世界色与灯。"""
         for o in getattr(self, "wps_objs", []):
             o.hide_render = t < 37.969
-        self.desk.hide_render = which != "desk"
-        self.studio.hide_render = which != "studio"
+        self.desk.hide_render = which not in ("desk",)
+        self.studio.hide_render = which not in ("studio", "page", "concept")
         # 避免 Eevee probe bake crash：不用节点世界，直接设颜色
         w = bpy.context.scene.world
         w.use_nodes = False
@@ -212,6 +212,19 @@ def cam_at(t):
 
 
 def place_camera(cam, t):
+    # page/concept 镜头：用 mascot 当前 space 决定
+    from cfg import MS, ROW, SEGS, PAGE_CAM
+    f = int(t * 30 + 1e-6)
+    if 0 <= f < len(MS["frames"]):
+        d = MS["frames"][f]
+        sp = SEGS[d[ROW.index("seg")]]["space"] if d else None
+        if sp in ("page", "concept"):
+            loc, tgt, lens = PAGE_CAM
+            cam.location = loc
+            dv = Vector(tgt) - Vector(loc)
+            cam.rotation_euler = dv.to_track_quat("-Z", "Y").to_euler()
+            cam.data.lens = lens
+            return True
     c = cam_at(t)
     if c is None:
         return False

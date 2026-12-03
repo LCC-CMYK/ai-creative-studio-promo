@@ -70,6 +70,32 @@ const EXE = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:
       }
       console.log("完成", n);
     }
+  } else if (mode === "formix"){
+    // node ui/render.js formix   mix 镜头里在场的 wps 界面帧
+    const jobs = [];
+    for (const sh of TL.shots.filter(x => x.render === "mix"))
+      for (let f = sh.f0; f < sh.f1; f++){
+        const t = f / FPS;
+        for (const r of TL.ui.filter(r => r.app === "wps")) if (t >= r.start - 1e-9 && t < r.end - 1e-9){
+          const out = path.join(ROOT, "build/frames/ui/wps", String(f).padStart(5, "0") + ".png");
+          if (!fs.existsSync(out) || fs.statSync(out).size === 0) jobs.push(f);
+        }
+      }
+    console.log("待渲染 wps 帧", jobs.length);
+    if (!process.argv.includes("--list")){
+      const dir = path.join(ROOT, "build/frames/ui/wps"); fs.mkdirSync(dir, {recursive: true});
+      let n = 0;
+      for (const f of jobs){
+        const out = path.join(dir, String(f).padStart(5, "0") + ".png");
+        let ok = false;
+        for (let k = 0; k < 4 && !ok; k++){
+          try { await shot("wps", f / FPS, out); ok = true; }
+          catch (e){ await new Promise(r => setTimeout(r, 500)); }
+        }
+        if (++n % 300 === 0) console.log(n + "/" + jobs.length, f);
+      }
+      console.log("完成", n);
+    }
   } else if (mode === "frames"){
     const app = process.argv[3], dir = path.join(ROOT, "build/frames/ui", app); fs.mkdirSync(dir, {recursive: true});
     const recs = TL.ui.filter(r => r.app === app);

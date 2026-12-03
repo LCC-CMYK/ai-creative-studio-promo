@@ -35,7 +35,7 @@ sc.render.image_settings.color_mode = "RGB"
 if a.engine == "cycles":
     sc.render.engine = "CYCLES"
     sc.cycles.samples = a.samples
-    sc.cycles.use_denoising = True
+    sc.cycles.use_denoising = False
     sc.cycles.device = "CPU"
 else:
     sc.render.engine = "BLENDER_EEVEE"
@@ -83,6 +83,8 @@ def bind_ui(which, t):
             pass
         else:
             world.set_image(("desk", "claude"), ui_path("claude", t))
+    elif which == "page":
+        world.set_image(("studio", "wps"), ui_path("wps", t))
     else:
         for app in ("claude", "chatgpt", "photoshop", "jimeng", "jianying"):
             world.set_image(("studio", app), ui_path(app, t))

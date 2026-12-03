@@ -30,7 +30,7 @@ def main():
     a = ap.parse_args()
 
     tl = json.loads((ROOT / "build/timeline.json").read_text("utf-8"))
-    ranges = [(s["f0"], s["f1"]) for s in tl["shots"] if s["render"] == "3d"]
+    ranges = [(s["f0"], s["f1"]) for s in tl["shots"] if s["render"] in ("3d", "mix")]
     if a.only:
         ranges = [(max(a.only[0], x), min(a.only[1], y)) for x, y in ranges if x < a.only[1] and y > a.only[0]]
     out = Path(a.out)

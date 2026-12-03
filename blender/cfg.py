@@ -40,6 +40,13 @@ SPACE_K = {"desk": 1.0, "screen": 1.0, "studio": 3.0}
 
 
 def scene_of(t):
+    """返回当前时刻所在的空间：desk / studio / page / concept。"""
+    f = int(t * 30 + 1e-6)
+    if 0 <= f < len(MS["frames"]):
+        seg_i = MS["frames"][f][ROW.index("seg")]
+        sp = SEGS[seg_i]["space"]
+        if sp in ("page", "concept"):
+            return sp
     return "studio" if T_PASS <= t < T_DESK_BACK else "desk"
 
 
@@ -93,14 +100,59 @@ STUDIO_GAZE = {
 }
 
 
+# ───────────────────────── PPT 页面空间（WPS 窗口内坐标 → 世界坐标）─────────────────────────
+# 页面空间：1920×1080 的 WPS 全屏，小方站在页面上，从 WPS 窗口的视角看。
+# 世界坐标和工作室共用，但在 WPS 展板前面（wps 窗口在 x=52.8, y=SY）。
+# 1920 像素 → 17.6 单位（和 wps 展板同宽），高度 1/109 k 下 1080px = 9.9 单位。
+_PW = WIN_PX["wps"]   # (1920, 1080, 1/109)
+def _pp(px, py, z_off=0.0):
+    """WPS 页面像素坐标 → 世界坐标。py=1080 是页面底部（z=BOARD_Z0）。"""
+    x = WIN_X["wps"] + (px - 960) * _PW[2]
+    z = BOARD_Z0 + (1080 - py) * _PW[2] + z_off
+    return (x, SY - 0.05, z)
+
+# 12 列网格 margin 96，列宽 (1920-192)/12 = 144
+_COL1_X = 96 + 72       # 第 1–2 栏中心 x（像素）
+_COL12_X = 1920 - 96 - 72  # 第 11–12 栏中心 x
+PAGE = {
+    "corner_bl":  _pp(96,   970),
+    "corner_br":  _pp(1824, 970),
+    "gap":        _pp(960,  540),   # 页缝入口，居中
+    "landing":    _pp(960,  900),   # 落在页面下方
+    "bench":      _pp(760,  820),   # 纪录片长椅
+    "esc_key":    _pp(960,  420),   # Esc 键帽
+    "start_line": _pp(240,  880),   # 赛车起跑线
+    "zone:col1-2":  _pp(_COL1_X,  820),
+    "zone:col11-12":_pp(_COL12_X, 820),
+    "zone:below": _pp(960, 980),
+}
+CONCEPT = {
+    "concept:entry": _pp(1600, 820),
+    "white_band":    _pp(960,  540),
+    "dashed_frames": _pp(960,  300),
+    "panel_4":       _pp(1500, 400),
+    "digital_human": _pp(1300, 300),
+    "mockup":        _pp(960,  300),
+    "center":        _pp(960,  540),
+    "zone:col1-2":   _pp(_COL1_X,  820),
+}
+
+# page/concept 空间的镜头：摄像机正对 WPS 展板，从正面看
+PAGE_CAM = [(WIN_X["wps"], SY - 10, BOARD_Z0 + 5.0), (WIN_X["wps"], SY, BOARD_Z0 + 5.0), 35]
+
+
 def anchor_pos(space, name, seg_i):
-    """锚点 → 世界坐标；没有定义的返回 None（page/concept 空间在 2D 合成阶段处理）。"""
+    """锚点 → 世界坐标。"""
     if space == "desk":
         return DESK.get(name)
     if space == "screen":
         return SCREEN.get(name)
     if space == "studio":
         return STUDIO_OVERRIDE.get((name, seg_i)) or STUDIO.get(name)
+    if space == "page":
+        return PAGE.get(name)
+    if space == "concept":
+        return CONCEPT.get(name)
     return None
 
 
@@ -109,6 +161,10 @@ def anchor_gaze(space, name):
         return DESK_GAZE.get(name) or DESK.get(name)
     if space == "studio":
         return STUDIO_GAZE.get(name) or STUDIO.get(name)
+    if space == "page":
+        return PAGE.get(name)
+    if space == "concept":
+        return CONCEPT.get(name)
     return SCREEN.get(name)
 
 
